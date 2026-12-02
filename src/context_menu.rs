@@ -808,7 +808,9 @@ mod tests {
             );
             let errors = menu.validate();
             assert_eq!(
-                !errors.iter().any(|error| error.contains("update frequency")),
+                !errors
+                    .iter()
+                    .any(|error| error.contains("update frequency")),
                 valid,
                 "{seconds}: {errors:?}"
             );

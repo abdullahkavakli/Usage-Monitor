@@ -29,7 +29,10 @@ impl StudioApp {
                         ui.label(language.text("seconds"));
                         let seconds_changed = ui
                             .push_id(
-                                ("poll_interval_seconds", self.poll_interval_editor_generation),
+                                (
+                                    "poll_interval_seconds",
+                                    self.poll_interval_editor_generation,
+                                ),
                                 |ui| {
                                     NumberField::new(&mut seconds)
                                         .range(0..=59)

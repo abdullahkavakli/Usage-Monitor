@@ -1101,7 +1101,10 @@ fn context_menu_action_script_rejects_multiple_or_unsafe_actions() {
         "set_update_frequency(-25)",
         "set_update_frequency(2.5)",
     ] {
-        assert!(parse_context_menu_action_script(script).is_err(), "{script}");
+        assert!(
+            parse_context_menu_action_script(script).is_err(),
+            "{script}"
+        );
     }
 }
 
