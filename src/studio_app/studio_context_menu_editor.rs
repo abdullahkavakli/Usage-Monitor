@@ -451,6 +451,7 @@ pub(super) fn context_menu_action_editor(
                     .selected_text(interval_name(language, seconds.saturating_mul(1_000)))
                     .show_ui(ui, |ui| {
                         for (value, label) in [
+                            (app_settings::POLL_25_SEC_SECONDS, "Every 25 seconds"),
                             (POLL_1_MIN_SECONDS, "Every minute"),
                             (POLL_5_MIN_SECONDS, "Every 5 minutes"),
                             (POLL_15_MIN_SECONDS, "Every 15 minutes"),

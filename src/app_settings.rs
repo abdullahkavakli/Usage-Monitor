@@ -13,10 +13,12 @@ use windows::Win32::Storage::FileSystem::{
 use crate::models::{AppUsageData, CodexCreditsState};
 use crate::providers::{ProviderId, ProviderSet};
 
+pub const POLL_25_SEC_SECONDS: u32 = 25;
 pub const POLL_1_MIN_SECONDS: u32 = 60;
 pub const POLL_5_MIN_SECONDS: u32 = 300;
 pub const POLL_15_MIN_SECONDS: u32 = 900;
 pub const POLL_1_HOUR_SECONDS: u32 = 3_600;
+pub const POLL_25_SEC: u32 = POLL_25_SEC_SECONDS * 1_000;
 pub const POLL_1_MIN: u32 = POLL_1_MIN_SECONDS * 1_000;
 pub const POLL_5_MIN: u32 = POLL_5_MIN_SECONDS * 1_000;
 pub const POLL_15_MIN: u32 = POLL_15_MIN_SECONDS * 1_000;
@@ -24,7 +26,7 @@ pub const POLL_1_HOUR: u32 = POLL_1_HOUR_SECONDS * 1_000;
 /// The shortest update frequency, also used for zero minutes and zero seconds.
 pub const MIN_POLL_SECONDS: u32 = 5;
 /// The update frequency of new settings and of settings with an invalid one.
-pub const POLL_DEFAULT_SECONDS: u32 = 25;
+pub const POLL_DEFAULT_SECONDS: u32 = POLL_25_SEC_SECONDS;
 // SetTimer clamps longer intervals to USER_TIMER_MAXIMUM (i32::MAX ms).
 pub const MAX_POLL_MINUTES: u32 = i32::MAX as u32 / POLL_1_MIN;
 const MIN_POLL_INTERVAL: u32 = MIN_POLL_SECONDS * 1_000;

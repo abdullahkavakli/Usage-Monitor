@@ -312,6 +312,7 @@ pub fn rendered_label(
         "Copilot" => language.text("Copilot"),
         "Mistral" => language.text("Mistral"),
         "Open Dashboard" => language.text("Open Dashboard"),
+        "Every 25 seconds" => language.text("Every 25 seconds"),
         "Every minute" => language.text("Every minute"),
         "Every 5 minutes" => language.text("Every 5 minutes"),
         "Every 15 minutes" => language.text("Every 15 minutes"),
@@ -333,6 +334,13 @@ pub fn classic_context_menu() -> ContextMenuDocument {
         "update-frequency",
         "Update frequency",
         vec![
+            ContextMenuItem::action(
+                "frequency-25-seconds",
+                "Every 25 seconds",
+                Action::SetUpdateFrequency {
+                    seconds: crate::app_settings::POLL_25_SEC_SECONDS,
+                },
+            ),
             ContextMenuItem::action(
                 "frequency-1-minute",
                 "Every minute",
@@ -720,6 +728,9 @@ mod tests {
         assert!(menu.validate().is_empty());
         assert!(menu.items.iter().any(|item| item.id == "refresh"));
         assert!(menu.items.iter().any(|item| item.id == "update-frequency"));
+        assert!(serde_json::to_string(&menu)
+            .unwrap()
+            .contains("frequency-25-seconds"));
         assert!(serde_json::to_string(&menu)
             .unwrap()
             .contains("provider-opencode"));

@@ -1252,6 +1252,7 @@ pub(super) fn surface_nest_name(language: LanguageId, nest: SurfaceNest) -> &'st
 }
 pub(super) fn interval_name(language: LanguageId, value: u32) -> &'static str {
     match value {
+        app_settings::POLL_25_SEC => language.text("Every 25 seconds"),
         POLL_1_MIN => language.text("Every minute"),
         POLL_5_MIN => language.text("Every 5 minutes"),
         POLL_15_MIN => language.text("Every 15 minutes"),

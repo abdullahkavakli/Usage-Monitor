@@ -185,7 +185,8 @@ const MENU_ACTIONS: &[ActionSpec] = &[
     ),
 ];
 
-const UPDATE_FREQUENCIES: [(u32, &str); 4] = [
+const UPDATE_FREQUENCIES: [(u32, &str); 5] = [
+    (app_settings::POLL_25_SEC_SECONDS, "Every 25 seconds"),
     (POLL_1_MIN_SECONDS, "Every minute"),
     (POLL_5_MIN_SECONDS, "Every 5 minutes"),
     (POLL_15_MIN_SECONDS, "Every 15 minutes"),
