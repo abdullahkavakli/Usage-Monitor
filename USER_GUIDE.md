@@ -83,9 +83,10 @@ Custom theme files are stored in:
    [Provider setup](README.md#provider-setup) for provider-specific requirements.
 2. Open **Settings** and find **Providers**. Enable the providers you want to
    monitor and disable any you do not use.
-3. Under **Settings > General**, set **Update frequency** to the number of
-   minutes between usage refreshes. This controls usage polling, not checks for
-   new app versions.
+3. Under **Settings > General**, set **Update frequency** to the minutes and
+   seconds between usage refreshes. The default is 25 seconds and the shortest
+   is 5 seconds; 0 minutes and 0 seconds becomes 5 seconds. This controls usage
+   polling, not checks for new app versions.
 4. Click **Refresh now** beside that setting when you want a fresh reading
    without waiting for the next scheduled refresh.
 

@@ -809,15 +809,7 @@ pub(super) unsafe extern "system" fn wnd_proc(
                         IDM_FREQ_1HOUR => POLL_1_HOUR,
                         _ => POLL_15_MIN,
                     };
-                    {
-                        let mut state = lock_state();
-                        if let Some(s) = state.as_mut() {
-                            s.poll_interval_ms = new_interval;
-                        }
-                    }
-                    save_state_settings();
-                    // Reset the poll timer with the new interval
-                    set_controller_timer(Some(hwnd), TIMER_POLL, new_interval, None);
+                    set_poll_interval(hwnd, new_interval);
                 }
                 IDM_PROVIDER_ANTIGRAVITY_GEMINI | IDM_PROVIDER_ANTIGRAVITY_EXTERNAL => {
                     let mut should_reposition = false;

@@ -242,13 +242,7 @@ fn validate_items(
                 validate_item_label(item, "Menu action", errors);
                 match action {
                     ContextMenuAction::SetUpdateFrequency { seconds }
-                        if !matches!(
-                            *seconds,
-                            crate::app_settings::POLL_1_MIN_SECONDS
-                                | crate::app_settings::POLL_5_MIN_SECONDS
-                                | crate::app_settings::POLL_15_MIN_SECONDS
-                                | crate::app_settings::POLL_1_HOUR_SECONDS
-                        ) =>
+                        if !crate::app_settings::is_valid_poll_interval_seconds(*seconds) =>
                     {
                         errors.push(format!(
                             "{}.seconds must be a supported update frequency",
@@ -798,6 +792,27 @@ mod tests {
         let serialized = serde_json::to_string(&action).unwrap();
         assert!(serialized.contains(r#""seconds":300"#));
         assert!(!serialized.contains("milliseconds"));
+    }
+
+    #[test]
+    fn custom_update_frequencies_follow_the_settings_rule() {
+        for (seconds, valid) in [(0, false), (4, false), (5, true), (25, true)] {
+            let mut menu = ContextMenuDocument::blank("Test");
+            menu.items.insert(
+                0,
+                ContextMenuItem::action(
+                    "frequency",
+                    "Custom frequency",
+                    ContextMenuAction::SetUpdateFrequency { seconds },
+                ),
+            );
+            let errors = menu.validate();
+            assert_eq!(
+                !errors.iter().any(|error| error.contains("update frequency")),
+                valid,
+                "{seconds}: {errors:?}"
+            );
+        }
     }
 
     #[test]

@@ -631,6 +631,22 @@ fn save_state_settings() {
     }
 }
 
+/// Saves a new update frequency and restarts the poll timer with it.
+fn set_poll_interval(hwnd: HWND, interval_ms: u32) {
+    {
+        let mut state = lock_state();
+        if let Some(s) = state.as_mut() {
+            s.poll_interval_ms = interval_ms;
+        }
+    }
+    save_state_settings();
+    // SAFETY: set_controller_timer forwards to SetTimer with no TIMERPROC, so no
+    // callback pointer must stay valid; the HWND is passed by value.
+    unsafe {
+        set_controller_timer(Some(hwnd), TIMER_POLL, interval_ms, None);
+    }
+}
+
 fn save_settings_or_log(settings: &SettingsFile, context: &str) {
     if let Err(error) = save_settings(settings) {
         diagnose::log(format!("{context}: {error}"));

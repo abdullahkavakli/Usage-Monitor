@@ -21,8 +21,40 @@ pub const POLL_1_MIN: u32 = POLL_1_MIN_SECONDS * 1_000;
 pub const POLL_5_MIN: u32 = POLL_5_MIN_SECONDS * 1_000;
 pub const POLL_15_MIN: u32 = POLL_15_MIN_SECONDS * 1_000;
 pub const POLL_1_HOUR: u32 = POLL_1_HOUR_SECONDS * 1_000;
+/// The shortest update frequency, also used for zero minutes and zero seconds.
+pub const MIN_POLL_SECONDS: u32 = 5;
+/// The update frequency of new settings and of settings with an invalid one.
+pub const POLL_DEFAULT_SECONDS: u32 = 25;
 // SetTimer clamps longer intervals to USER_TIMER_MAXIMUM (i32::MAX ms).
 pub const MAX_POLL_MINUTES: u32 = i32::MAX as u32 / POLL_1_MIN;
+const MIN_POLL_INTERVAL: u32 = MIN_POLL_SECONDS * 1_000;
+const MAX_POLL_INTERVAL: u32 = MAX_POLL_MINUTES * POLL_1_MIN;
+
+/// Whether `interval_ms` is an accepted update frequency: a whole number of
+/// seconds from `MIN_POLL_SECONDS` up to `MAX_POLL_MINUTES`. Settings and
+/// context menus share this rule.
+pub fn is_valid_poll_interval_ms(interval_ms: u32) -> bool {
+    (MIN_POLL_INTERVAL..=MAX_POLL_INTERVAL).contains(&interval_ms)
+        && interval_ms.is_multiple_of(1_000)
+}
+
+/// [`is_valid_poll_interval_ms`] for a frequency in seconds, as context menus
+/// store it.
+pub fn is_valid_poll_interval_seconds(seconds: u32) -> bool {
+    seconds
+        .checked_mul(1_000)
+        .is_some_and(is_valid_poll_interval_ms)
+}
+
+/// The update frequency for a number of minutes and seconds, clamped to the
+/// accepted range, so zero minutes and zero seconds becomes the minimum.
+pub fn poll_interval_ms_from_parts(minutes: u32, seconds: u32) -> u32 {
+    minutes
+        .saturating_mul(POLL_1_MIN_SECONDS)
+        .saturating_add(seconds)
+        .saturating_mul(1_000)
+        .clamp(MIN_POLL_INTERVAL, MAX_POLL_INTERVAL)
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SettingsFile {
@@ -167,9 +199,7 @@ impl SettingsFile {
     pub fn normalize(&mut self) {
         self.accounts.claude.normalize();
         self.accounts.codex.normalize();
-        if !(POLL_1_MIN..=MAX_POLL_MINUTES * POLL_1_MIN).contains(&self.poll_interval_ms)
-            || !self.poll_interval_ms.is_multiple_of(POLL_1_MIN)
-        {
+        if !is_valid_poll_interval_ms(self.poll_interval_ms) {
             self.poll_interval_ms = default_poll_interval();
         }
         if self.show_antigravity_gemini.is_none() {
@@ -497,7 +527,7 @@ fn wide_path(path: &Path) -> Vec<u16> {
 }
 
 fn default_poll_interval() -> u32 {
-    POLL_15_MIN
+    POLL_DEFAULT_SECONDS * 1_000
 }
 fn default_true() -> bool {
     true
@@ -597,9 +627,22 @@ mod tests {
     }
 
     #[test]
-    fn custom_poll_minutes_and_presets_survive_settings_round_trip() {
-        for minutes in [1, 2, 5, 7, 15, 60, 120, 1_440, MAX_POLL_MINUTES] {
-            let interval = minutes * POLL_1_MIN;
+    fn custom_poll_intervals_and_presets_survive_settings_round_trip() {
+        for interval in [
+            MIN_POLL_SECONDS * 1_000,
+            25_000,
+            59_000,
+            POLL_1_MIN,
+            90_000,
+            2 * POLL_1_MIN,
+            POLL_5_MIN,
+            7 * POLL_1_MIN,
+            POLL_15_MIN,
+            POLL_1_HOUR,
+            1_440 * POLL_1_MIN,
+            MAX_POLL_MINUTES * POLL_1_MIN,
+        ] {
+            assert!(is_valid_poll_interval_ms(interval), "{interval}");
             let mut decoded =
                 decode_settings(&format!(r#"{{"poll_interval_ms":{interval}}}"#)).unwrap();
             decoded.normalize();
@@ -614,15 +657,76 @@ mod tests {
     fn invalid_poll_intervals_fall_back_to_the_default() {
         for interval in [
             0,
+            1_000,
+            (MIN_POLL_SECONDS - 1) * 1_000,
+            MIN_POLL_SECONDS * 1_000 - 1,
+            MIN_POLL_SECONDS * 1_000 + 1,
+            25_500,
             POLL_1_MIN - 1,
             POLL_1_MIN + 1,
+            MAX_POLL_MINUTES * POLL_1_MIN + 1_000,
             (MAX_POLL_MINUTES + 1) * POLL_1_MIN,
             u32::MAX,
         ] {
+            assert!(!is_valid_poll_interval_ms(interval), "{interval}");
             let mut decoded =
                 decode_settings(&format!(r#"{{"poll_interval_ms":{interval}}}"#)).unwrap();
             decoded.normalize();
             assert_eq!(decoded.poll_interval_ms, default_poll_interval());
+        }
+    }
+
+    #[test]
+    fn new_and_missing_poll_intervals_default_to_twenty_five_seconds() {
+        assert_eq!(default_poll_interval(), 25_000);
+        assert!(is_valid_poll_interval_ms(default_poll_interval()));
+        assert_eq!(SettingsFile::default().poll_interval_ms, 25_000);
+        let mut missing = decode_settings("{}").unwrap();
+        missing.normalize();
+        assert_eq!(missing.poll_interval_ms, 25_000);
+    }
+
+    #[test]
+    fn context_menu_frequencies_in_seconds_follow_the_settings_rule() {
+        for seconds in [
+            MIN_POLL_SECONDS,
+            25,
+            90,
+            POLL_1_MIN_SECONDS,
+            POLL_1_HOUR_SECONDS,
+        ] {
+            assert!(is_valid_poll_interval_seconds(seconds), "{seconds}");
+        }
+        for seconds in [
+            0,
+            MIN_POLL_SECONDS - 1,
+            MAX_POLL_MINUTES * POLL_1_MIN_SECONDS + 1,
+            u32::MAX,
+        ] {
+            assert!(!is_valid_poll_interval_seconds(seconds), "{seconds}");
+        }
+    }
+
+    #[test]
+    fn minutes_and_seconds_combine_into_a_clamped_interval() {
+        let max = MAX_POLL_MINUTES * POLL_1_MIN;
+        for (minutes, seconds, expected) in [
+            (0, 0, MIN_POLL_SECONDS * 1_000),
+            (0, MIN_POLL_SECONDS - 1, MIN_POLL_SECONDS * 1_000),
+            (0, MIN_POLL_SECONDS, MIN_POLL_SECONDS * 1_000),
+            (0, 25, 25_000),
+            (0, 59, 59_000),
+            (1, 0, POLL_1_MIN),
+            (1, 30, 90_000),
+            (15, 0, POLL_15_MIN),
+            (60, 0, POLL_1_HOUR),
+            (MAX_POLL_MINUTES, 0, max),
+            (MAX_POLL_MINUTES, 59, max),
+            (u32::MAX, u32::MAX, max),
+        ] {
+            let interval = poll_interval_ms_from_parts(minutes, seconds);
+            assert_eq!(interval, expected, "{minutes} min {seconds} s");
+            assert!(is_valid_poll_interval_ms(interval), "{interval}");
         }
     }
 

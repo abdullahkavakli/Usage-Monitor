@@ -13,7 +13,7 @@ Invoke-Subcase 'first-run-widget' {
     Assert-App $executable 'first-run'
     Assert-Check 'default settings created' (Wait-Condition { Test-Path $settingsPath }) $settingsPath
     $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
-    Assert-Check 'sensible default poll interval' ($settings.poll_interval_ms -ge 60000 -and $settings.poll_interval_ms -le 3600000) $settings.poll_interval_ms
+    Assert-Check 'sensible default poll interval' ($settings.poll_interval_ms -ge 5000 -and $settings.poll_interval_ms -le 3600000) $settings.poll_interval_ms
     Assert-Check 'Claude enabled by default' $settings.show_claude_code $settings
     Assert-Tray 'first-run'
     Assert-Check 'first-run poll completes' (Wait-Condition { Test-Path "$(Split-Path $settingsPath)\usage-cache.json" } 120) 'usage cache'

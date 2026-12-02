@@ -343,6 +343,13 @@ pub(super) fn execute_context_menu_action(
         return;
     }
     match action {
+        // The presets above post their menu commands; any other valid
+        // frequency, such as a custom menu's 25 seconds, is applied here.
+        ContextMenuAction::SetUpdateFrequency { seconds }
+            if app_settings::is_valid_poll_interval_seconds(seconds) =>
+        {
+            set_poll_interval(hwnd, seconds * 1_000);
+        }
         ContextMenuAction::ToggleWidget => {
             let target = lock_state()
                 .as_ref()

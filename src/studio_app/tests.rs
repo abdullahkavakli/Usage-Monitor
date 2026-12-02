@@ -1089,6 +1089,20 @@ fn context_menu_action_script_rejects_multiple_or_unsafe_actions() {
         parse_context_menu_action_script("set_update_frequency(300000)"),
         Ok(ContextMenuAction::SetUpdateFrequency { seconds: 300 })
     );
+    for seconds in [5, 25, 90] {
+        assert_eq!(
+            parse_context_menu_action_script(&format!("set_update_frequency({seconds})")),
+            Ok(ContextMenuAction::SetUpdateFrequency { seconds })
+        );
+    }
+    for script in [
+        "set_update_frequency(0)",
+        "set_update_frequency(4)",
+        "set_update_frequency(-25)",
+        "set_update_frequency(2.5)",
+    ] {
+        assert!(parse_context_menu_action_script(script).is_err(), "{script}");
+    }
 }
 
 #[test]

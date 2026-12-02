@@ -14,27 +14,48 @@ impl StudioApp {
         }
         settings_scroll_area(ui, |ui| {
             section(ui, language.text("General"), |ui| {
-                setting_row(
+                crate::ui::components::layout::setting_row_with_control_width(
                     ui,
                     language.text("Update frequency"),
                     language.text("How often provider usage is refreshed"),
+                    // Room for two fields, their units and the button in
+                    // long languages such as French.
+                    400.0,
                     |ui| {
-                        ui.label(language.text("minutes"));
+                        // Added right to left, so the row reads
+                        // [Refresh now] [m] minutes [s] seconds.
                         let mut minutes = self.settings.poll_interval_ms / POLL_1_MIN;
-                        if ui
+                        let mut seconds = self.settings.poll_interval_ms % POLL_1_MIN / 1_000;
+                        ui.label(language.text("seconds"));
+                        let seconds_changed = ui
+                            .push_id(
+                                ("poll_interval_seconds", self.poll_interval_editor_generation),
+                                |ui| {
+                                    NumberField::new(&mut seconds)
+                                        .range(0..=59)
+                                        .speed(1.0)
+                                        .show(ui, 40.0)
+                                },
+                            )
+                            .inner
+                            .changed();
+                        ui.label(language.text("minutes"));
+                        let minutes_changed = ui
                             .push_id(
                                 ("poll_interval", self.poll_interval_editor_generation),
                                 |ui| {
                                     NumberField::new(&mut minutes)
-                                        .range(1..=app_settings::MAX_POLL_MINUTES)
+                                        .range(0..=app_settings::MAX_POLL_MINUTES)
                                         .speed(1.0)
-                                        .show(ui, 100.0)
+                                        .show(ui, 56.0)
                                 },
                             )
                             .inner
-                            .changed()
-                        {
-                            self.settings.poll_interval_ms = minutes * POLL_1_MIN;
+                            .changed();
+                        if minutes_changed || seconds_changed {
+                            // 0 minutes 0 seconds becomes the shortest frequency.
+                            self.settings.poll_interval_ms =
+                                app_settings::poll_interval_ms_from_parts(minutes, seconds);
                             changed = true;
                         }
                         if ui.button(language.text("Refresh now")).clicked() {

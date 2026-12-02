@@ -30,7 +30,7 @@ foreach ($mode in 'corrupt','truncated','utf8-bom','unknown-fields','previous-re
             Assert-App $executable $mode
             if ($mode -in 'corrupt','truncated') {
                 $saved = Get-Content $settingsPath -Raw | ConvertFrom-Json
-                Assert-Check "$mode defaults restored" ($saved.poll_interval_ms -ge 60000 -and $saved.show_claude_code) $saved
+                Assert-Check "$mode defaults restored" ($saved.poll_interval_ms -ge 5000 -and $saved.show_claude_code) $saved
             } else { Assert-Settings }
             if ($mode -eq 'read-only') {
                 Assert-Check 'read-only original preserved' ((Get-FileHash $settingsPath).Hash -eq $before) $before

@@ -111,7 +111,7 @@ public static class CCUMWarpDesktop {
         Assert-Check "$mode keyboard target foreground" ([CCUMWarpDesktop]::GetForegroundWindow() -eq $handle) @{expected=$handle.ToInt64(); actual=[CCUMWarpDesktop]::GetForegroundWindow().ToInt64()}
         [CCUMWarpDesktop]::Click($handle, 80, 40)
         Start-Sleep -Seconds 1
-        [CCUMWarpDesktop]::Click($handle, ([CCUMWarpDesktop]::Width($handle) - 168), 100)
+        [CCUMWarpDesktop]::Click($handle, ([CCUMWarpDesktop]::Width($handle) - 256), 100)
         Start-Sleep -Milliseconds 300
         # Inject without SendWait's cross-process journal-hook waits. Separate
         # selection, text and commit, then observe the persisted result.
@@ -127,7 +127,7 @@ public static class CCUMWarpDesktop {
             $edited = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
         } until ($edited.poll_interval_ms -eq 960000 -or [DateTime]::UtcNow -gt $editDeadline)
         Assert-Check "$mode mouse and keyboard edit" ($edited.poll_interval_ms -eq 960000) $edited.poll_interval_ms
-        [CCUMWarpDesktop]::Click($handle, ([CCUMWarpDesktop]::Width($handle) - 168), 100)
+        [CCUMWarpDesktop]::Click($handle, ([CCUMWarpDesktop]::Width($handle) - 256), 100)
         Start-Sleep -Milliseconds 300
         [CCUMWarpDesktop]::Shortcut(0x41)
         Start-Sleep -Milliseconds 300

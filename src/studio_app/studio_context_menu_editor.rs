@@ -398,10 +398,7 @@ pub(super) fn parse_context_menu_action_script(script: &str) -> Result<ContextMe
             POLL_1_MIN | POLL_5_MIN | POLL_15_MIN | POLL_1_HOUR => seconds / 1_000,
             seconds => seconds,
         };
-        if !matches!(
-            seconds,
-            POLL_1_MIN_SECONDS | POLL_5_MIN_SECONDS | POLL_15_MIN_SECONDS | POLL_1_HOUR_SECONDS
-        ) {
+        if !app_settings::is_valid_poll_interval_seconds(seconds) {
             return Err("Choose a supported update frequency".into());
         }
         return Ok(ContextMenuAction::SetUpdateFrequency { seconds });
